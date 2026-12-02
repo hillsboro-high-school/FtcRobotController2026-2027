@@ -33,6 +33,8 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 /*
@@ -63,7 +65,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * Remove or comment out the @Disabled line to add this OpMode to the Driver Station OpMode list
  */
 
-@TeleOp(name="Epic Basic: Omni Linear OpMode", group="Linear OpMode")
+@TeleOp(name="Epic TeleOpMode", group="Linear OpMode")
 // @Disabled
 public class TeleOpProgram extends LinearOpMode {
 
@@ -77,9 +79,10 @@ public class TeleOpProgram extends LinearOpMode {
     private DcMotor intake = null;
     private DcMotor elv = null;
     private DcMotor storage = null;
-    private DcMotor launcher = null;
+    private DcMotorEx launcher = null;
     private CRServo frontServo = null;
     private CRServo backServo = null;
+    private Servo rgbIndicator = null;
 
     @Override
     public void runOpMode() {
@@ -94,9 +97,10 @@ public class TeleOpProgram extends LinearOpMode {
         intake = hardwareMap.get(DcMotor.class, "intake");
         elv = hardwareMap.get(DcMotor.class, "elevator");
         storage = hardwareMap.get(DcMotor.class, "storage");
-        launcher = hardwareMap.get(DcMotor.class, "launcher");
+        launcher = hardwareMap.get(DcMotorEx.class, "launcher");
         frontServo = hardwareMap.get(CRServo.class, "frontMini");
         backServo = hardwareMap.get(CRServo.class, "backMini");
+        rgbIndicator = hardwareMap.get(Servo.class, "rgb_indicator");
 
         // ########################################################################################
         // !!!            IMPORTANT Drive Information. Test your motor directions.            !!!!!
@@ -112,6 +116,8 @@ public class TeleOpProgram extends LinearOpMode {
         backLeftDrive.setDirection(DcMotor.Direction.FORWARD);
         frontRightDrive.setDirection(DcMotor.Direction.REVERSE);
         backRightDrive.setDirection(DcMotor.Direction.REVERSE);
+
+        launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         // Wait for the game to start (driver presses START)
         telemetry.addData("Status", "Initialized");
@@ -129,6 +135,7 @@ public class TeleOpProgram extends LinearOpMode {
         // run until the end of the match (driver presses STOP)
         while (opModeIsActive()) {
             double max;
+            double rpm = (launcher.getVelocity() / 28.0) * 60.0;
 
             //Test comment here
 
@@ -183,6 +190,7 @@ public class TeleOpProgram extends LinearOpMode {
             } else {
                 elvpower = 0.28;
             }
+
             // elevator storage control
             double storagePower = storageTrigger * -0.5;
 
@@ -194,10 +202,18 @@ public class TeleOpProgram extends LinearOpMode {
                 frontSerpower = 0;
                 backSerpower = 0;
             }
-            // launcher control
+
             double launcherPower = gamepad1.right_trigger;
             if (launcherPower > 0.63) {
                 launcherPower = 0.63;
+            }
+
+            if (rpm > 3300) {
+                rgbIndicator.setPosition(0.68); // purple = too much rpm
+            } else if (rpm > 3100) {
+                rgbIndicator.setPosition(0.5); // green = right rpm
+            } else {
+                rgbIndicator.setPosition(0.28); // red = too little rpm
             }
 
             // This is test code:
@@ -234,9 +250,9 @@ public class TeleOpProgram extends LinearOpMode {
             telemetry.addData("Status", "Run Time: " + runtime.toString());
             telemetry.addData("Front left/Right", "%4.2f, %4.2f", frontLeftPower, frontRightPower);
             telemetry.addData("Back  left/Right", "%4.2f, %4.2f", backLeftPower, backRightPower);
-            telemetry.addData("Launcher Power", "%4.2f", launcherPower);
+            telemetry.addData("Launcher RPM", "%4.2f", rpm);
+            telemetry.addData("LED level", "%4.2f", rgbIndicator.getPosition());
             telemetry.update();
-
 
         }
     }}

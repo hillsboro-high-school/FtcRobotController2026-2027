@@ -155,15 +155,17 @@ public class FarBlueAuto extends LinearOpMode{
 
         // Configure the sensor
         configurePinpoint();
+        sleep(300);
+        pinpoint.update();
 
         // Set startX, startY, startTheta to use for reference later
         setStartX(64);
         setStartY(12);
-        setStartTheta(-90);
+        setStartTheta(180);
 
         // X and Y are switched: (1,0) = (0,1)
         setRobotX(getStartX());
-        setRobotY(getStartY());
+        setRobotY(-getStartY());
         setRobotTheta(getStartTheta());
 
         // Set the location of the robot - this should be the place you are starting the robot from
@@ -212,10 +214,7 @@ public void testRun(){
         // shoot -> 1 = YES 0 = NO
         List<List<Double>> coordinates = new ArrayList<List<Double>>();
 
-        // currently x = field coordinates, y = relative coordinates
-
-        append(coordinates, 4 * halfTileMat,40,0,0);
-        append(coordinates, 7 * halfTileMat,42,0,0);
+        append(coordinates, 64,36,180,0);
 
         for(int index=0; index<coordinates.size(); index++) {
 
@@ -289,7 +288,12 @@ public void testRun(){
                 //Update robot current position
                 setRobotX(robotCurPos.getX(DistanceUnit.INCH));
                 setRobotY(robotCurPos.getY(DistanceUnit.INCH));
-                setRobotTheta(robotCurPos.getHeading(AngleUnit.DEGREES));
+
+                double tempTheta = robotCurPos.getHeading(AngleUnit.DEGREES);
+                if (tempTheta < 0) {
+                    tempTheta += 360;
+                }
+                setRobotTheta(tempTheta);
 
                 //Output critical values to track robot performance
                 grandTelemetryFunction(getDistRemaining(), aTanVal, robotCurPos, robotVelocity);
@@ -416,7 +420,7 @@ public void testRun(){
         List<Double> newlistpoint = new ArrayList<Double>();
 
         newlistpoint.add(xCord);
-        newlistpoint.add(yCord);
+        newlistpoint.add(-yCord);
         newlistpoint.add(theta);
         newlistpoint.add(shoot);
         start.add(newlistpoint);
