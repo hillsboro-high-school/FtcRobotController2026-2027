@@ -90,13 +90,16 @@ public class FarBlueAuto extends LinearOpMode{
     double targetX;
     double targetY;
     double targetTheta;
+    double originTargetTheta;
 
     public double getTargetX(){return targetX;}
     public double getTargetY(){return targetY;}
     public double getTargetTheta(){return targetTheta;}
+    public double getOriginTargetTheta(){return originTargetTheta;}
     public void setTargetX(double newTargetX){targetX = newTargetX;}
     public void setTargetY(double newTargetY){targetY = newTargetY;}
     public void setTargetTheta(double newTheta){targetTheta = newTheta;}
+    public void setOriginTargetTheta(double newOriginTheta){originTargetTheta = newOriginTheta;}
 
     double FL_power;
     double FR_power;
@@ -161,7 +164,7 @@ public class FarBlueAuto extends LinearOpMode{
         // Set startX, startY, startTheta to use for reference later
         setStartX(64);
         setStartY(12);
-        setStartTheta(180);
+        setStartTheta(135);
 
         // X and Y are switched: (1,0) = (0,1)
         setRobotX(getStartX());
@@ -214,6 +217,7 @@ public void testRun(){
         // shoot -> 1 = YES 0 = NO
         List<List<Double>> coordinates = new ArrayList<List<Double>>();
 
+        append(coordinates, 64,12,-135,0);
         append(coordinates, 64,36,180,0);
 
         for(int index=0; index<coordinates.size(); index++) {
@@ -226,6 +230,7 @@ public void testRun(){
             setTargetY(coordinates.get(index).get(1)); // Flips y coordinate to match field/graphing coordinates
             setTargetTheta(coordinates.get(index).get(2));
 
+            setOriginTargetTheta(getTargetTheta());
 
             //math.sqrt = sqaure root
             //math.pow(x, y) = x^y
@@ -235,11 +240,10 @@ public void testRun(){
             setRotRemaining(getRobotTheta()-getTargetTheta());
 
             double DistRemainingThreshold = 0.5; // Inches
-            double RotRemainingThreshold = 1; // Degrees
+            double RotRemainingThreshold = 0.1; // Degrees
 
             //INTAKE.setPower(-1);
             //LAUNCHER.setVelocity(launcherVelocity);
-
 
             while (getDistRemaining() > DistRemainingThreshold || Math.abs(getRotRemaining()) > RotRemainingThreshold) { //Check for completion condition in translation and rotation
                 //perform distance/angle error calculation
@@ -290,10 +294,16 @@ public void testRun(){
                 setRobotY(robotCurPos.getY(DistanceUnit.INCH));
 
                 double tempTheta = robotCurPos.getHeading(AngleUnit.DEGREES);
-                if (tempTheta < 0) {
-                    tempTheta += 360;
+                double tempTargetTheta = getOriginTargetTheta();
+                if (tempTheta > 90 && tempTargetTheta < -90) {
+                    tempTheta = -(tempTheta - 90);
+                    tempTargetTheta = -(tempTargetTheta + 90);
+                } else if (tempTheta < -90 && tempTargetTheta > 90) {
+                    tempTheta = -(tempTheta + 90);
+                    tempTargetTheta = -(tempTargetTheta - 90);
                 }
                 setRobotTheta(tempTheta);
+                setTargetTheta(tempTargetTheta);
 
                 //Output critical values to track robot performance
                 grandTelemetryFunction(getDistRemaining(), aTanVal, robotCurPos, robotVelocity);
