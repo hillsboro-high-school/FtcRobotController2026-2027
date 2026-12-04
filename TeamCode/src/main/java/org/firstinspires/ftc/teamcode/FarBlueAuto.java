@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
@@ -11,6 +12,8 @@ import java.util.List;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
@@ -23,9 +26,11 @@ public class FarBlueAuto extends LinearOpMode{
     private DcMotor BL = null;
     private DcMotor FR = null;
     private DcMotor BR = null;
-    private DcMotor INTAKE = null;
-    private DcMotor TRANSFER = null;
-    private DcMotorEx LAUNCHER = null;
+    private DcMotor intake = null;
+    private DcMotorEx launcher = null;
+    private CRServo frontServo = null;
+    private CRServo backServo = null;
+    private Servo rgbIndicator = null;
 
 
     // Initial Starting Location of the Robot
@@ -138,19 +143,19 @@ public class FarBlueAuto extends LinearOpMode{
         FR = hardwareMap.get(DcMotor.class, "front_right_drive");
         BR = hardwareMap.get(DcMotor.class, "back_right_drive");
 
+        intake = hardwareMap.get(DcMotor.class, "intake");
+        launcher = hardwareMap.get(DcMotorEx.class, "launcher");
+        frontServo = hardwareMap.get(CRServo.class, "frontMini");
+        backServo = hardwareMap.get(CRServo.class, "backMini");
+        rgbIndicator = hardwareMap.get(Servo.class, "rgb_indicator");
+
         // Add brakes to each wheel motor
         FR.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         FL.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         BR.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         BL.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
-        // Map Misc
-        //LAUNCHER = hardwareMap.get(DcMotorEx.class, "launcher");
-        //INTAKE = hardwareMap.get(DcMotor.class, "intakeMotor");
-        //TRANSFER = hardwareMap.get(DcMotor.class, "transfer");
-
-        //LAUNCHER.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        //LAUNCHER.setVelocityPIDFCoefficients(30.0, 0, 1.0, 12.0);//P is correction of the motor F is to hold the speed
+        launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
 
         // Map pinpoint
@@ -164,7 +169,7 @@ public class FarBlueAuto extends LinearOpMode{
         // Set startX, startY, startTheta to use for reference later
         setStartX(64);
         setStartY(12);
-        setStartTheta(135);
+        setStartTheta(180);
 
         // X and Y are switched: (1,0) = (0,1)
         setRobotX(getStartX());
@@ -183,6 +188,7 @@ public class FarBlueAuto extends LinearOpMode{
         // Wait for user to press run on DS
         waitForStart();
         //testpinpoint();
+
         // Calls main run fxn
         run();
         //LAUNCHER.setVelocity(-launcherVelocity);
@@ -213,12 +219,19 @@ public void testRun(){
 
     public void run(){
 
+        ElapsedTime runtime = new ElapsedTime();
+
+        double rpm;
+
         // Create a list of all coords you want the robot to move to during auto
-        // shoot -> 1 = YES 0 = NO
+        // launch -> 1 = YES 0 = NO
         List<List<Double>> coordinates = new ArrayList<List<Double>>();
 
-        append(coordinates, 64,12,-135,0);
-        append(coordinates, 64,36,180,0);
+        append(coordinates, 64,12,180,1);
+
+        //append(coordinates, -36,-48,0,0);
+        //append(coordinates, 24,-60,-90,0);
+
 
         for(int index=0; index<coordinates.size(); index++) {
 
@@ -230,9 +243,40 @@ public void testRun(){
             setTargetY(coordinates.get(index).get(1)); // Flips y coordinate to match field/graphing coordinates
             setTargetTheta(coordinates.get(index).get(2));
 
+            double launchCount = coordinates.get(index).get(3);
+
             setOriginTargetTheta(getTargetTheta());
 
-            //math.sqrt = sqaure root
+            for (int i = 0; i < launchCount ; index++) {
+                boolean var = true;
+                runtime.reset();
+                while (var) {
+                    launcher.setPower(0.63);
+                    rpm = (launcher.getVelocity() / 28.0) * 60.0;
+                    if (rpm > 3300) {
+                        rgbIndicator.setPosition(0.68);
+                        runtime.reset();
+                    } else if (rpm > 3100) {
+                        rgbIndicator.setPosition(0.5);
+                        if (runtime.seconds() > 1) {
+                            frontServo.setPower(-0.5);
+                            backServo.setPower(-0.5);
+                            sleep(500);
+                            frontServo.setPower(0);
+                            backServo.setPower(0);
+                            launchCount --;
+                            var = false;
+                        }
+                    } else {
+                        rgbIndicator.setPosition(0.28);
+                        runtime.reset();
+                    }
+                }
+                launcher.setPower(0);
+            }
+            rgbIndicator.setPosition(0);
+
+            //math.sqrt = square root
             //math.pow(x, y) = x^y
             //Setting initial errors to seed while loop with good values
             //pythagorean theorem
@@ -240,7 +284,7 @@ public void testRun(){
             setRotRemaining(getRobotTheta()-getTargetTheta());
 
             double DistRemainingThreshold = 0.5; // Inches
-            double RotRemainingThreshold = 0.1; // Degrees
+            double RotRemainingThreshold = 0.5; // Degrees
 
             //INTAKE.setPower(-1);
             //LAUNCHER.setVelocity(launcherVelocity);
@@ -311,7 +355,7 @@ public void testRun(){
             }
             resetMotorVarPower();
             setPowerToZero();
-            //shoot(coordinates.get(index).get(3));
+            //launch(coordinates.get(index).get(3));
             //TRANSFER.setPower(0);
         }
         //INTAKE.setPower(0);
@@ -367,9 +411,9 @@ public void testRun(){
         BR.setPower(0);
     }
 
-    /*public void shoot(double shoot){
+    /*public void launch(double launch){
         double endTime = getRuntime() + 4;
-        if (shoot == 1){
+        if (launch == 1){
             LAUNCHER.setVelocity(launcherVelocity);
             while(getRuntime() < endTime) {
                 telemetry.addData("Launcher VEL", LAUNCHER.getVelocity());
@@ -426,13 +470,13 @@ public void testRun(){
         pinpoint.resetPosAndIMU();
     }
 
-    private List<List<Double>> append(List<List<Double>> start, double xCord, double yCord, double theta, double shoot){
+    private List<List<Double>> append(List<List<Double>> start, double xCord, double yCord, double theta, double launch){
         List<Double> newlistpoint = new ArrayList<Double>();
 
         newlistpoint.add(xCord);
         newlistpoint.add(-yCord);
         newlistpoint.add(theta);
-        newlistpoint.add(shoot);
+        newlistpoint.add(launch);
         start.add(newlistpoint);
         return start;
     }
