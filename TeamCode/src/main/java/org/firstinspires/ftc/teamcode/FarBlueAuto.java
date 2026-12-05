@@ -155,7 +155,9 @@ public class FarBlueAuto extends LinearOpMode{
         BR.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         BL.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
-        launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        // only use 'without' when testing
+        //launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        launcher.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
 
         // Map pinpoint
@@ -227,11 +229,16 @@ public void testRun(){
         // launch -> 1 = YES 0 = NO
         List<List<Double>> coordinates = new ArrayList<List<Double>>();
 
-        append(coordinates, 64,12,0,2);
+        append(coordinates, 64,12,0,1);
 
         //append(coordinates, -36,-48,0,0);
         //append(coordinates, 24,-60,-90,0);
 
+        double f = 32767 / 2380.0; // velocity feed-forward
+        double p = 0.1 * f; // proportional gain
+        double i = 0.1 * p;
+        double d = 0.0;
+        launcher.setVelocityPIDFCoefficients(p, i, d, f);
 
         for(int index=0; index<coordinates.size(); index++) {
 
@@ -248,65 +255,38 @@ public void testRun(){
             setOriginTargetTheta(getTargetTheta());
 
             // launch nectar before movement
-            for (int i = 0; i < launchCount ; index++) {
+            for (int j = 0; j < launchCount ; index++) {
                 boolean var = true;
-                double velocityFeed = 0.00047; // velocity feed-forward
-                double pGain = 0.0004; // proportional gain
-                double targetVelocity = 1460;
-                double targetRange = 1250; // center of the target range
                 runtime.reset();
-                /*
+
+                double targetVelocity = 1100;
+                double targetRange = targetVelocity -0; // center of the target range
+
                 while (var) {
 
-                    launcher.setPower(0.63);
-                    rpm = (launcher.getVelocity() / 28.0) * 60.0;
-                    if (rpm > 3300) {
-                        rgbIndicator.setPosition(0.68); // purple
-                        runtime.reset();
-                    } else if (rpm > 3100) {
-                        rgbIndicator.setPosition(0.5); // green
-                        if (runtime.seconds() > 1) {
-                            frontServo.setPower(-0.5);
-                            backServo.setPower(-0.5);
-                            sleep(500);
-                            frontServo.setPower(0);
-                            backServo.setPower(0);
-                            launchCount --;
-                            var = false;
-                        }
-                    } else {
-                        rgbIndicator.setPosition(0.28); // red
-                        runtime.reset();
-                    }
-                } */
-                while (var) {
+                    launcher.setVelocity(targetVelocity);
 
-                    double launcherPower = (velocityFeed * targetVelocity) + (pGain * (targetVelocity - launcher.getVelocity()));
-                    if (launcherPower > 1.0) {
-                        launcherPower = 1.0;
-                    }
-                    launcher.setPower(launcherPower);
-
-                    if (launcher.getVelocity() > targetRange-300 && launcher.getVelocity() < targetRange+300) {
+                    if (launcher.getVelocity() > targetRange-100 && launcher.getVelocity() < targetRange+100) {
                         rgbIndicator.setPosition(0.5); // green
                         if (runtime.milliseconds() >= 750) {
                             rgbIndicator.setPosition(1.0); // white
-                            frontServo.setPower(-0.5);
-                            sleep(1000);
+                            frontServo.setPower(-0.75);
+                            sleep(2000);
                             frontServo.setPower(0);
                             backServo.setPower(-0.5);
                             sleep(1000);
                             backServo.setPower(0);
-                            launchCount --;
+                            launchCount--;
                             var = false;
                         }
-                    } else if (launcher.getVelocity() > 1540){
+                    } else if (launcher.getVelocity() > targetRange+100){
                         rgbIndicator.setPosition(0.68); // purple
                         runtime.reset();
                     } else {
                         rgbIndicator.setPosition(0.28); // red
                         runtime.reset();
                     }
+
                 }
                 launcher.setPower(0);
             }
