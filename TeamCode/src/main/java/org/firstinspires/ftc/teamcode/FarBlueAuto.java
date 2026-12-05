@@ -169,7 +169,7 @@ public class FarBlueAuto extends LinearOpMode{
         // Set startX, startY, startTheta to use for reference later
         setStartX(64);
         setStartY(12);
-        setStartTheta(180);
+        setStartTheta(0);
 
         // X and Y are switched: (1,0) = (0,1)
         setRobotX(getStartX());
@@ -227,7 +227,7 @@ public void testRun(){
         // launch -> 1 = YES 0 = NO
         List<List<Double>> coordinates = new ArrayList<List<Double>>();
 
-        append(coordinates, 64,12,180,1);
+        append(coordinates, 64,12,0,2);
 
         //append(coordinates, -36,-48,0,0);
         //append(coordinates, 24,-60,-90,0);
@@ -247,17 +247,24 @@ public void testRun(){
 
             setOriginTargetTheta(getTargetTheta());
 
+            // launch nectar before movement
             for (int i = 0; i < launchCount ; index++) {
                 boolean var = true;
+                double velocityFeed = 0.00047; // velocity feed-forward
+                double pGain = 0.0004; // proportional gain
+                double targetVelocity = 1460;
+                double targetRange = 1250; // center of the target range
                 runtime.reset();
+                /*
                 while (var) {
+
                     launcher.setPower(0.63);
                     rpm = (launcher.getVelocity() / 28.0) * 60.0;
                     if (rpm > 3300) {
-                        rgbIndicator.setPosition(0.68);
+                        rgbIndicator.setPosition(0.68); // purple
                         runtime.reset();
                     } else if (rpm > 3100) {
-                        rgbIndicator.setPosition(0.5);
+                        rgbIndicator.setPosition(0.5); // green
                         if (runtime.seconds() > 1) {
                             frontServo.setPower(-0.5);
                             backServo.setPower(-0.5);
@@ -268,7 +275,36 @@ public void testRun(){
                             var = false;
                         }
                     } else {
-                        rgbIndicator.setPosition(0.28);
+                        rgbIndicator.setPosition(0.28); // red
+                        runtime.reset();
+                    }
+                } */
+                while (var) {
+
+                    double launcherPower = (velocityFeed * targetVelocity) + (pGain * (targetVelocity - launcher.getVelocity()));
+                    if (launcherPower > 1.0) {
+                        launcherPower = 1.0;
+                    }
+                    launcher.setPower(launcherPower);
+
+                    if (launcher.getVelocity() > targetRange-300 && launcher.getVelocity() < targetRange+300) {
+                        rgbIndicator.setPosition(0.5); // green
+                        if (runtime.milliseconds() >= 750) {
+                            rgbIndicator.setPosition(1.0); // white
+                            frontServo.setPower(-0.5);
+                            sleep(1000);
+                            frontServo.setPower(0);
+                            backServo.setPower(-0.5);
+                            sleep(1000);
+                            backServo.setPower(0);
+                            launchCount --;
+                            var = false;
+                        }
+                    } else if (launcher.getVelocity() > 1540){
+                        rgbIndicator.setPosition(0.68); // purple
+                        runtime.reset();
+                    } else {
+                        rgbIndicator.setPosition(0.28); // red
                         runtime.reset();
                     }
                 }
