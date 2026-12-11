@@ -250,47 +250,7 @@ public void testRun(){
             setTargetY(coordinates.get(index).get(1)); // Flips y coordinate to match field/graphing coordinates
             setTargetTheta(coordinates.get(index).get(2));
 
-            double launchCount = coordinates.get(index).get(3);
-
-            setOriginTargetTheta(getTargetTheta());
-
-            // launch nectar before movement
-            for (int j = 0; j < launchCount ; index++) {
-                boolean var = true;
-                runtime.reset();
-
-                double targetVelocity = 1100;
-                double targetRange = targetVelocity -0; // center of the target range
-
-                while (var) {
-
-                    launcher.setVelocity(targetVelocity);
-
-                    if (launcher.getVelocity() > targetRange-100 && launcher.getVelocity() < targetRange+100) {
-                        rgbIndicator.setPosition(0.5); // green
-                        if (runtime.milliseconds() >= 750) {
-                            rgbIndicator.setPosition(1.0); // white
-                            frontServo.setPower(-0.75);
-                            sleep(2000);
-                            frontServo.setPower(0);
-                            backServo.setPower(-0.5);
-                            sleep(1000);
-                            backServo.setPower(0);
-                            launchCount--;
-                            var = false;
-                        }
-                    } else if (launcher.getVelocity() > targetRange+100){
-                        rgbIndicator.setPosition(0.68); // purple
-                        runtime.reset();
-                    } else {
-                        rgbIndicator.setPosition(0.28); // red
-                        runtime.reset();
-                    }
-
-                }
-                launcher.setPower(0);
-            }
-            rgbIndicator.setPosition(0);
+            shooter(coordinates, index, runtime);
 
             //math.sqrt = square root
             //math.pow(x, y) = x^y
@@ -425,6 +385,52 @@ public void testRun(){
         FR.setPower(0);
         BL.setPower(0);
         BR.setPower(0);
+    }
+
+    public void shooter(List<List<Double>> coordinates, int index, ElapsedTime runtime){
+        double launchCount = coordinates.get(index).get(3);
+
+        setOriginTargetTheta(getTargetTheta());
+
+        // launch nectar before movement
+        for (int j = 0; j < launchCount ; index++) {
+            boolean var = true;
+            runtime.reset();
+
+            double targetVelocity = 1100;
+            double targetRange = targetVelocity -0; // center of the target range
+
+            while (var) {
+
+                launcher.setVelocity(targetVelocity);
+
+                if (launcher.getVelocity() > targetRange-100 && launcher.getVelocity() < targetRange+100) {
+                    rgbIndicator.setPosition(0.5); // green
+                    if (runtime.milliseconds() >= 750) {
+                        rgbIndicator.setPosition(1.0); // white
+                        frontServo.setPower(-0.75);
+                        sleep(2000);
+                        frontServo.setPower(0);
+                        backServo.setPower(-0.5);
+                        sleep(1000);
+                        backServo.setPower(0);
+                        launchCount--;
+                        var = false;
+                    }
+                } else if (launcher.getVelocity() > targetRange+100){
+                    rgbIndicator.setPosition(0.68); // purple
+                    runtime.reset();
+                } else {
+                    rgbIndicator.setPosition(0.28); // red
+                    runtime.reset();
+                }
+
+            }
+            launcher.setPower(0);
+        }
+        rgbIndicator.setPosition(0);
+
+
     }
 
     /*public void launch(double launch){

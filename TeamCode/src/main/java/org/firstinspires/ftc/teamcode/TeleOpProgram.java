@@ -37,6 +37,8 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import java.util.List;
+
 /*
  * This file contains an example of a Linear "OpMode".
  * An OpMode is a 'program' that runs in either the autonomous or the teleop period of an FTC match.
@@ -82,6 +84,7 @@ public class TeleOpProgram extends LinearOpMode {
     private DcMotorEx launcher = null;
     private CRServo frontServo = null;
     private CRServo backServo = null;
+    private Servo blockerServo = null;
     private Servo rgbIndicator = null;
 
     @Override
@@ -100,6 +103,7 @@ public class TeleOpProgram extends LinearOpMode {
         launcher = hardwareMap.get(DcMotorEx.class, "launcher");
         frontServo = hardwareMap.get(CRServo.class, "frontMini");
         backServo = hardwareMap.get(CRServo.class, "backMini");
+        blockerServo = hardwareMap.get(Servo.class, "blocker_servo");
         rgbIndicator = hardwareMap.get(Servo.class, "rgb_indicator");
 
         // ########################################################################################
@@ -131,6 +135,7 @@ public class TeleOpProgram extends LinearOpMode {
         double elvpower = 0;
         double frontSerpower = 0;
         double backSerpower = 0;
+        double launcherpower = 0.3;
 
         // run until the end of the match (driver presses STOP)
         while (opModeIsActive()) {
@@ -144,6 +149,7 @@ public class TeleOpProgram extends LinearOpMode {
             double lateral =  gamepad1.left_stick_x;
             double yaw     =  gamepad1.right_stick_x +0;
 
+            // Elevator for Scoring into flowers
             boolean elvup = gamepad1.right_bumper;
             boolean elvdown = gamepad1.left_bumper;
             double storageTrigger = gamepad1.left_trigger;
@@ -171,50 +177,65 @@ public class TeleOpProgram extends LinearOpMode {
 
             // intake controls
             if (gamepad1.b) {
+                // Intake Runs backwards
                 intakeA = false;
                 intakepower = -0.3;
             } else if (gamepad1.aWasPressed()) {
+                // Reverse Direction
                 intakeA = !intakeA;
             }
             if (intakeA && !gamepad1.b) {
+                // Intake runs forward
                 intakepower = 0.8;
             } else if (!intakeA && !gamepad1.b) {
+                // Intake is not moving
                 intakepower = 0;
             }
 
             // elevator controls
             if (elvup) {
+                // Goes up
                 elvpower = 0.8;
             } else if (elvdown) {
+                // Goes down
                 elvpower = 0;
             } else {
+                // Holds its place?
                 elvpower = 0.28;
             }
 
             // elevator storage control
+            // Calculating powering based on left trigger
             double storagePower = storageTrigger * -0.5;
 
             // launcher storage control
             if (gamepad1.y) {
-                frontSerpower = -0.5;
-                backSerpower = -0.5;
+                // Shoots
+                shooter();
             } else {
-                frontSerpower = 0;
-                backSerpower = 0;
+
+                launcher.setPower(launcherpower);
             }
 
-            double launcherPower = gamepad1.right_trigger;
-            if (launcherPower > 0.63) {
-                launcherPower = 0.63;
+            if(gamepad1.x){
+                blockerServo.setPosition(0);
+            }
+            else {
+                blockerServo.setPosition(1);
             }
 
-            if (rpm > 3300) {
-                rgbIndicator.setPosition(0.68); // purple = too much rpm
-            } else if (rpm > 3100) {
-                rgbIndicator.setPosition(0.5); // green = right rpm
-            } else {
-                rgbIndicator.setPosition(0.28); // red = too little rpm
-            }
+            //double launcherPower = gamepad1.right_trigger;
+            //if (launcherPower > 0.63) {
+            //    launcherPower = 0.63;
+            //}
+
+            //if (rpm > 3300) {
+             //   rgbIndicator.setPosition(0.68); // purple = too much rpm
+            //} else if (rpm > 3100) {
+            //    rgbIndicator.setPosition(0.5); // green = right rpm
+            //} else {
+            //    rgbIndicator.setPosition(0.28); // red = too little rpm
+            //}
 
             // This is test code:
             //
@@ -244,7 +265,7 @@ public class TeleOpProgram extends LinearOpMode {
             storage.setPower(storagePower);
             frontServo.setPower(frontSerpower);
             backServo.setPower(backSerpower);
-            launcher.setPower(launcherPower);
+            launcher.setPower(launcherpower);
 
             // Show the elapsed game time and wheel power.
             telemetry.addData("Status", "Run Time: " + runtime.toString());
@@ -255,4 +276,59 @@ public class TeleOpProgram extends LinearOpMode {
             telemetry.update();
 
         }
-    }}
+    }
+
+    public void shooter(){
+        ElapsedTime runtime = new ElapsedTime();
+
+        // Should be the amount of pollen ready to launch?
+        double launchCount = 1;
+
+        // launch nectar before movement
+        for (int j = 0; j < launchCount ; j++) {
+            boolean run = true;
+            runtime.reset();
+
+            double targetVelocity = 1100;
+            double targetRange = targetVelocity - 0; // center of the target range
+
+            while (run) {
+
+                launcher.setVelocity(targetVelocity);
+
+                if (launcher.getVelocity() > targetRange-100 && launcher.getVelocity() < targetRange+100) {
+                    rgbIndicator.setPosition(0.5); // green
+                    if (runtime.milliseconds() >= 750) {
+                        rgbIndicator.setPosition(1.0); // white
+                        frontServo.setPower(-0.75);
+                        sleep(2000);
+                        frontServo.setPower(0);
+                        backServo.setPower(-0.5);
+                        sleep(1000);
+                        backServo.setPower(0);
+                        launchCount--;
+                        run = false;
+                    }
+                } else if (launcher.getVelocity() > targetRange+100){
+                    rgbIndicator.setPosition(0.68); // purple
+                    runtime.reset();
+                } else {
+                    rgbIndicator.setPosition(0.28); // red
+                    runtime.reset();
+                }
+
+            }
+            launcher.setPower(0);
+        }
+        rgbIndicator.setPosition(0);
+        setPowerToZero();
+
+    }
+
+    public void setPowerToZero(){
+        frontLeftDrive.setPower(0);
+        frontRightDrive.setPower(0);
+        backLeftDrive.setPower(0);
+        backRightDrive.setPower(0);
+    }
+}
