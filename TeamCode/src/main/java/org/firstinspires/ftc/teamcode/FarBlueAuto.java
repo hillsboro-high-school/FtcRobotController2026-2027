@@ -223,7 +223,7 @@ public void testRun(){
 
         ElapsedTime runtime = new ElapsedTime();
 
-        double rpm;
+        // double rpm;
 
         // Create a list of all coords you want the robot to move to during auto
         // launch -> 1 = YES 0 = NO
