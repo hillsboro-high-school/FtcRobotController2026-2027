@@ -397,7 +397,7 @@ public void testRun(){
             boolean var = true;
             runtime.reset();
 
-            double targetVelocity = 1100;
+            double targetVelocity = 1300;
             double targetRange = targetVelocity -0; // center of the target range
 
             while (var) {
@@ -409,11 +409,12 @@ public void testRun(){
                     if (runtime.milliseconds() >= 750) {
                         rgbIndicator.setPosition(1.0); // white
                         frontServo.setPower(-0.75);
-                        sleep(2000);
-                        frontServo.setPower(0);
                         backServo.setPower(-0.5);
-                        sleep(1000);
+                        intake.setPower(0.8);
+                        sleep(3000);
+                        frontServo.setPower(0);
                         backServo.setPower(0);
+                        intake.setPower(0);
                         launchCount--;
                         var = false;
                     }

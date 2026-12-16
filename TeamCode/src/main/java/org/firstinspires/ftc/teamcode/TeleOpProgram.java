@@ -84,6 +84,7 @@ public class TeleOpProgram extends LinearOpMode {
     private DcMotorEx launcher = null;
     private CRServo frontServo = null;
     private CRServo backServo = null;
+    private CRServo pollenExractServo = null;
     private Servo blockerServo = null;
     private Servo rgbIndicator = null;
 
@@ -104,6 +105,7 @@ public class TeleOpProgram extends LinearOpMode {
         frontServo = hardwareMap.get(CRServo.class, "frontMini");
         backServo = hardwareMap.get(CRServo.class, "backMini");
         blockerServo = hardwareMap.get(Servo.class, "blocker_servo");
+        pollenExractServo = hardwareMap.get(CRServo.class, "pollen_extract_servo");
         rgbIndicator = hardwareMap.get(Servo.class, "rgb_indicator");
 
         // ########################################################################################
@@ -131,11 +133,13 @@ public class TeleOpProgram extends LinearOpMode {
         runtime.reset();
 
         double intakepower = 0;
-        boolean intakeA = false;
+        boolean intakeBool = false;
         double elvpower = 0;
         double frontSerpower = 0;
         double backSerpower = 0;
         double launcherpower = 0.3;
+
+        boolean blockerOpen = true;
 
         // run until the end of the match (driver presses STOP)
         while (opModeIsActive()) {
@@ -178,16 +182,16 @@ public class TeleOpProgram extends LinearOpMode {
             // intake controls
             if (gamepad1.b) {
                 // Intake Runs backwards
-                intakeA = false;
+                intakeBool = false;
                 intakepower = -0.3;
             } else if (gamepad1.aWasPressed()) {
                 // Reverse Direction
-                intakeA = !intakeA;
+                intakeBool = !intakeBool;
             }
-            if (intakeA && !gamepad1.b) {
+            if (intakeBool && !gamepad1.b) {
                 // Intake runs forward
                 intakepower = 0.8;
-            } else if (!intakeA && !gamepad1.b) {
+            } else if (!intakeBool && !gamepad1.b) {
                 // Intake is not moving
                 intakepower = 0;
             }
@@ -213,15 +217,26 @@ public class TeleOpProgram extends LinearOpMode {
                 // Shoots
                 shooter();
             } else {
-
+                
                 launcher.setPower(launcherpower);
             }
-
+            
             if(gamepad1.x){
-                blockerServo.setPosition(0);
+                if (blockerOpen) {
+                    blockerServo.setPosition(0.7);
+                    blockerOpen = false;
+                }
+                else{
+                    blockerServo.setPosition(0.2);
+                    blockerOpen = true;
+                }
+
             }
-            else {
-                blockerServo.setPosition(1);
+
+            if(gamepad1.right_trigger > 0){
+                pollenExractServo.setPower(0);
+            } else{
+                pollenExractServo.setPower(-1);
             }
 
             //double launcherPower = gamepad1.right_trigger;
@@ -289,7 +304,7 @@ public class TeleOpProgram extends LinearOpMode {
             boolean run = true;
             runtime.reset();
 
-            double targetVelocity = 1100;
+            double targetVelocity = 1375;
             double targetRange = targetVelocity - 0; // center of the target range
 
             while (run) {
@@ -300,12 +315,11 @@ public class TeleOpProgram extends LinearOpMode {
                     rgbIndicator.setPosition(0.5); // green
                     if (runtime.milliseconds() >= 750) {
                         rgbIndicator.setPosition(1.0); // white
-                        frontServo.setPower(-0.75);
-                        sleep(2000);
-                        frontServo.setPower(0);
+                        frontServo.setPower(-0.75);;
                         backServo.setPower(-0.5);
-                        sleep(1000);
+                        sleep(2000);
                         backServo.setPower(0);
+                        frontServo.setPower(0);
                         launchCount--;
                         run = false;
                     }
