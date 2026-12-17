@@ -199,14 +199,20 @@ public class TeleOpProgram extends LinearOpMode {
             // elevator controls
             if (elvup) {
                 // Goes up
-                elvpower = 0.8;
-            } else if (elvdown) {
-                // Goes down
-                elvpower = 0;
-            } else {
-                // Holds its place?
-                elvpower = 0.28;
+                elv.setPower(0.8); // elevator goes up
+                sleep(500);
+                elv.setPower(0.28); // elevator stays still
+                sleep(500);
+                elv.setPower(0); // elevator goes down
             }
+            //  else if (elvdown) {
+                // Goes down
+                // elvpower = 0;
+            // } else {
+                // Holds its place?
+                // elvpower = 0.28;
+            // }
+
 
             // elevator storage control
             // Calculating powering based on left trigger
