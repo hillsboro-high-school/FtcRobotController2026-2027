@@ -139,7 +139,8 @@ public class TeleOpProgram extends LinearOpMode {
         double backSerpower = 0;
         double launcherpower = 0.3;
 
-        boolean blockerOpen = true;
+        blockerServo.setPosition(0.2); //closes gate
+        boolean blockerOpen = false;
 
         // run until the end of the match (driver presses STOP)
         while (opModeIsActive()) {
@@ -198,11 +199,22 @@ public class TeleOpProgram extends LinearOpMode {
 
             // elevator controls
             if (elvup) {
+                // Turn on the intake
+                intake.setPower(0.3);
+                // Turn on the storage
+                storage.setPower(-0.4);
+                sleep(500);
+                // Turn off the intake
+                intake.setPower(0);
                 // Goes up
                 elv.setPower(0.8); // elevator goes up
+                blockerServo.setPosition(0.7); // opens gate
+                blockerOpen = true;
+                sleep(1000);
+                elv.setPower(0.12); // elevator stays still
                 sleep(500);
-                elv.setPower(0.28); // elevator stays still
-                sleep(500);
+                blockerServo.setPosition(0.2); // closes gate
+                blockerOpen = false;
                 elv.setPower(0); // elevator goes down
             }
             //  else if (elvdown) {
@@ -229,11 +241,11 @@ public class TeleOpProgram extends LinearOpMode {
             
             if(gamepad1.x){
                 if (blockerOpen) {
-                    blockerServo.setPosition(0.7);
+                    blockerServo.setPosition(0.2);
                     blockerOpen = false;
                 }
                 else{
-                    blockerServo.setPosition(0.2);
+                    blockerServo.setPosition(0.7);
                     blockerOpen = true;
                 }
 
